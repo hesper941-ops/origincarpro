@@ -33,4 +33,6 @@ ros2 launch origincar_nav competition_nav.launch.py enable_visualization:=false
 
 观察跟踪输出时，需要向导航节点提供里程计和任务输入。整车入口是 `ros2 launch origincar_bringup competition_bringup.launch.py`，依赖底盘、相机和板端视觉运行环境。当前仓库的 `origincar_avoid/CMakeLists.txt` 仍引用缺失的 `scripts/` 路径，控制节点源码位于 `origincar_avoid/origincar_avoid/`。整车联调前需补齐避障及门控节点的安装配置，并核对板端驱动和模型文件。
 
+在 ROS 2 Humble 下单独启动导航节点时，已验证任务和跟踪进程可启动。使用 Ctrl+C 停止时，`task_manager` 的退出流程可能在 ROS 上下文关闭后发布消息并产生 `RCLError`。
+
 详见 [赛事导航框架、话题与现场联调说明](docs/competition_navigation_framework.md)。
