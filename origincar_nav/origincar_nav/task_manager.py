@@ -8,7 +8,9 @@ import rclpy
 import yaml
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool, String
 
 
@@ -582,17 +584,21 @@ class TaskManager(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Keep the ROS context live during Ctrl+C cleanup so we can disable tracking.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.SIGTERM)
     node = TaskManager()
 
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        node.publish_track_enable(False)
-        node.destroy_node()
-        rclpy.shutdown()
+        try:
+            if node.context.ok():
+                node.publish_track_enable(False)
+        finally:
+            node.destroy_node()
+            rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

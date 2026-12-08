@@ -8,7 +8,9 @@ import rclpy
 import yaml
 from geometry_msgs.msg import PoseStamped, Twist, Vector3
 from nav_msgs.msg import Odometry
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import Bool
 
 
@@ -827,28 +829,21 @@ class TargetTracker(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    # Keep the ROS context live during Ctrl+C cleanup so we can publish zero velocity.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.SIGTERM)
     node = TargetTracker()
 
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         try:
-            node.publish_zero()
-        except Exception:
-            pass
-
-        try:
+            if node.context.ok():
+                node.publish_zero()
+        finally:
             node.destroy_node()
-        except Exception:
-            pass
-
-        try:
-            rclpy.shutdown()
-        except Exception:
-            pass
+            rclpy.try_shutdown()
 
 
 if __name__ == '__main__':
